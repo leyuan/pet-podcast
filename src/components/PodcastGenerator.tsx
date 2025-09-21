@@ -11,75 +11,14 @@ interface PodcastGeneratorProps {
   description?: any
 }
 
-const PET_JOKES = {
-  dog: [
-    "Why don't dogs make good DJs? Because they have such rough beats!",
-    "What do you call a dog magician? A labracadabrador!",
-    "Why did the dog go to the bank? To make a de-paws-it!"
-  ],
-  cat: [
-    "Why don't cats play poker in the jungle? Too many cheetahs!",
-    "What's the difference between a cat and a comma? A cat has claws at the end of paws, and a comma is a pause at the end of a clause!",
-    "Why was the cat sitting on the photocopier? Because it wanted to make some paw prints!"
-  ],
-  default: [
-    "Why don't pets ever win at poker? They're always showing their tails!",
-    "What do you call a pet that's always cold? A chilli pet!",
-    "Why did the pet go to school? To become more pawsome!"
-  ]
-}
 
 export default function PodcastGenerator({ imageUrl, imageId, petName, petType, description }: PodcastGeneratorProps) {
-  const [generating, setGenerating] = useState(false)
   const [generatingVideo, setGeneratingVideo] = useState(false)
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
-  const [podcastScript, setPodcastScript] = useState<string>('')
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
   const [podcastTitle, setPodcastTitle] = useState<string>('')
   const [generatingCover, setGeneratingCover] = useState(false)
 
-  const generateScript = () => {
-    const jokes = PET_JOKES[petType as keyof typeof PET_JOKES] || PET_JOKES.default
-    const randomJoke = jokes[Math.floor(Math.random() * jokes.length)]
-
-    // Use AI description if available
-    const petDescription = description?.description || `This ${petType || 'adorable pet'} has such character!`
-    const physicalTraits = description?.physicalTraits
-    const comedyNotes = description?.comedyNotes
-
-    const script = `
-Welcome to Pet Comedy Central!
-
-${petName ? `Today we're featuring the absolutely adorable ${petName}!` : 'Look at this absolutely adorable pet!'}
-
-${petDescription}
-
-${physicalTraits ? `
-Just look at those gorgeous ${physicalTraits.eyes || 'eyes'} and that amazing ${physicalTraits.fur || 'coat'}!
-${physicalTraits.distinguishingFeatures ? `And can we talk about ${physicalTraits.distinguishingFeatures}? Absolutely stunning!` : ''}
-` : ''}
-
-Now, here's a joke for you: ${randomJoke}
-
-*audience laughter*
-
-${comedyNotes ? `
-But seriously, ${comedyNotes}
-` : `
-But seriously, look at that expression! Those eyes are saying "I may be cute, but I definitely knocked over that plant when you weren't looking."
-`}
-
-${petName ? `${petName} looks like the type who` : 'This pet looks like the type who'} would steal your snacks and then give you those innocent ${petType === 'dog' ? 'puppy dog' : 'adorable'} eyes that make it impossible to stay mad.
-
-${physicalTraits?.color ? `That beautiful ${physicalTraits.color} really makes them stand out in any crowd!` : ''}
-
-Remember folks, pets don't just bring joy to our lives - they bring comedy gold!
-
-That's all for today's Pet Comedy Central. Keep loving those furry, feathered, or scaled family members!
-    `.trim()
-
-    setPodcastScript(script)
-  }
 
   const generateCover = async () => {
     if (!description) {
@@ -204,14 +143,18 @@ That's all for today's Pet Comedy Central. Keep loving those furry, feathered, o
 
         {!generating && !generatingCover && !generatingVideo && (
           <div className="space-y-3">
-            <button
-              onClick={generateCover}
-              disabled={!description}
-              className="w-full bg-purple-500 text-white py-3 px-4 rounded-md hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-            >
-              Generate Podcast Cover
-            </button>
+            {/* Stage 1: Generate Cover */}
+            {!coverUrl && (
+              <button
+                onClick={generateCover}
+                disabled={!description}
+                className="w-full bg-purple-500 text-white py-3 px-4 rounded-md hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+              >
+                Generate Podcast Cover
+              </button>
+            )}
 
+            {/* Stage 2: Generate Video */}
             {coverUrl && !videoUrl && (
               <button
                 onClick={generateVideo}
@@ -221,63 +164,8 @@ That's all for today's Pet Comedy Central. Keep loving those furry, feathered, o
               </button>
             )}
 
-            <button
-              onClick={generatePodcast}
-              className="w-full bg-green-500 text-white py-3 px-4 rounded-md hover:bg-green-600 flex items-center justify-center"
-            >
-              Generate Comedy Script
-            </button>
-          </div>
-        )}
-
-        {(generating || generatingCover || generatingVideo) && (
-          <div className="text-center py-8">
-            <Loader2 className="animate-spin h-8 w-8 mx-auto text-blue-500 mb-4" />
-            <p className="text-gray-600">
-              {generatingVideo
-                ? 'Creating your pet\'s animated podcast video...'
-                : generatingCover
-                ? 'Creating your personalized podcast cover...'
-                : 'Generating your pet\'s comedy script...'}
-            </p>
-            <p className="text-sm text-gray-500 mt-2">
-              {generatingVideo
-                ? 'Using Veo-3 AI to bring your pet to life! This may take 2-3 minutes...'
-                : generatingCover
-                ? 'Making sure your pet looks identical!'
-                : 'Crafting the perfect jokes...'}
-            </p>
-          </div>
-        )}
-
-        {videoUrl && (
-          <div className="space-y-4">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <h3 className="font-semibold text-green-800 mb-2">🎬 Podcast Video Generated Successfully! 🎉</h3>
-              <p className="text-green-700 text-sm">Your pet's animated podcast video is ready to watch!</p>
-            </div>
-
-            {/* Video Player */}
-            <div className="bg-black rounded-lg overflow-hidden">
-              <video
-                controls
-                className="w-full h-auto"
-                poster={coverUrl || undefined}
-                preload="metadata"
-              >
-                <source src={videoUrl} type="video/mp4" />
-                Your browser does not support the video tag.
-              </video>
-            </div>
-
-            <div className="flex space-x-3">
-              <button
-                onClick={() => window.open(videoUrl, '_blank')}
-                className="flex-1 bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 flex items-center justify-center"
-              >
-                <Play className="h-4 w-4 mr-2" />
-                Open Video
-              </button>
+            {/* Stage 3: Download Video */}
+            {videoUrl && (
               <button
                 onClick={() => {
                   const link = document.createElement('a')
@@ -285,12 +173,28 @@ That's all for today's Pet Comedy Central. Keep loving those furry, feathered, o
                   link.download = `${podcastTitle || 'podcast'}-video.mp4`
                   link.click()
                 }}
-                className="flex-1 bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 flex items-center justify-center"
+                className="w-full bg-green-500 text-white py-3 px-4 rounded-md hover:bg-green-600 flex items-center justify-center"
               >
                 <Download className="h-4 w-4 mr-2" />
-                Download Video
+                Download Podcast Video
               </button>
-            </div>
+            )}
+          </div>
+        )}
+
+        {(generatingCover || generatingVideo) && (
+          <div className="text-center py-8">
+            <Loader2 className="animate-spin h-8 w-8 mx-auto text-blue-500 mb-4" />
+            <p className="text-gray-600">
+              {generatingVideo
+                ? 'Creating your pet\'s animated podcast video...'
+                : 'Creating your personalized podcast cover...'}
+            </p>
+            <p className="text-sm text-gray-500 mt-2">
+              {generatingVideo
+                ? 'Using Veo-3 AI to bring your pet to life! This may take 2-3 minutes...'
+                : 'Making sure your pet looks identical!'}
+            </p>
           </div>
         )}
       </div>
@@ -313,41 +217,46 @@ That's all for today's Pet Comedy Central. Keep loving those furry, feathered, o
               <h4 className="text-lg font-bold text-purple-900">{podcastTitle}</h4>
               <p className="text-purple-700 text-sm mt-1">Featuring your identical pet!</p>
             </div>
-            <div className="flex space-x-3">
+            <div className="text-center">
               <button
                 onClick={() => window.open(coverUrl, '_blank')}
-                className="bg-purple-500 text-white px-4 py-2 rounded-md hover:bg-purple-600 flex items-center"
+                className="bg-purple-500 text-white px-6 py-2 rounded-md hover:bg-purple-600 flex items-center mx-auto"
               >
                 <Download className="h-4 w-4 mr-2" />
-                Download Cover
-              </button>
-              <button
-                onClick={generateCover}
-                disabled={generatingCover}
-                className="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 disabled:opacity-50 flex items-center"
-              >
-                {generatingCover ? (
-                  <>
-                    <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                    Regenerating...
-                  </>
-                ) : (
-                  'Regenerate Cover'
-                )}
+                View Full Size
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {podcastScript && (
-        <div className="bg-gray-50 p-6 rounded-lg">
-          <h3 className="font-semibold text-gray-800 mb-3">Podcast Script</h3>
-          <div className="text-sm text-gray-700 whitespace-pre-line bg-white p-4 rounded border">
-            {podcastScript}
+      {/* Podcast Video Display */}
+      {videoUrl && (
+        <div className="bg-gradient-to-br from-red-50 to-orange-50 p-6 rounded-lg border border-red-200">
+          <h3 className="font-semibold text-red-800 mb-4 text-center">🎬 Your Podcast Video</h3>
+
+          <div className="space-y-4">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <h4 className="font-semibold text-green-800 mb-2">Video Generated Successfully! 🎉</h4>
+              <p className="text-green-700 text-sm">Your pet's animated interview-style podcast is ready to watch!</p>
+            </div>
+
+            {/* Video Player */}
+            <div className="bg-black rounded-lg overflow-hidden">
+              <video
+                controls
+                className="w-full h-auto"
+                poster={coverUrl || undefined}
+                preload="metadata"
+              >
+                <source src={videoUrl} type="video/mp4" />
+                Your browser does not support the video tag.
+              </video>
+            </div>
           </div>
         </div>
       )}
+
     </div>
   )
 }
