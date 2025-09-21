@@ -15,10 +15,17 @@ export default function Home() {
     id: string
     name?: string
     type?: string
+    description?: any
   } | null>(null)
 
-  const handleUploadSuccess = (imageUrl: string, imageId: string) => {
-    setUploadedImage({ url: imageUrl, id: imageId })
+  const handleUploadSuccess = (imageUrl: string, imageId: string, petName?: string, petType?: string, description?: any) => {
+    setUploadedImage({
+      url: imageUrl,
+      id: imageId,
+      name: petName,
+      type: petType,
+      description: description
+    })
   }
 
   if (loading) {
@@ -67,6 +74,7 @@ export default function Home() {
               imageId={uploadedImage.id}
               petName={uploadedImage.name}
               petType={uploadedImage.type}
+              description={uploadedImage.description}
             />
 
             <div className="text-center">

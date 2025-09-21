@@ -5,7 +5,7 @@ import { useDropzone } from 'react-dropzone'
 import { Upload, X, Loader2 } from 'lucide-react'
 
 interface ImageUploadProps {
-  onUploadSuccess: (imageUrl: string, imageId: string) => void
+  onUploadSuccess: (imageUrl: string, imageId: string, petName?: string, petType?: string, description?: any) => void
 }
 
 export default function ImageUpload({ onUploadSuccess }: ImageUploadProps) {
@@ -32,22 +32,38 @@ export default function ImageUpload({ onUploadSuccess }: ImageUploadProps) {
   })
 
   const uploadImage = async () => {
-    if (!acceptedFiles[0]) return
+    if (!acceptedFiles[0] || !preview) return
 
     setUploading(true)
     try {
-      const file = acceptedFiles[0]
+      const mockId = `local-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`
 
-      // For local development, just use the preview URL and generate a mock ID
-      const mockId = `local-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+      // Call the pet description API
+      const response = await fetch('/api/describe-pet', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          imageUrl: preview,
+          petName: petName || null
+        })
+      })
 
-      // Use the preview URL as the image URL for local development
-      if (preview) {
-        onUploadSuccess(preview, mockId)
-        setPreview(null)
-        setPetName('')
-        setPetType('')
+      let petDescription = null
+      if (response.ok) {
+        petDescription = await response.json()
+      } else {
+        console.warn('Failed to get pet description, proceeding without it')
       }
+
+      // Pass all data to the parent component
+      onUploadSuccess(preview, mockId, petName, petType, petDescription)
+
+      // Clear the form
+      setPreview(null)
+      setPetName('')
+      setPetType('')
     } catch (error) {
       console.error('Error processing image:', error)
       alert('Error processing image. Please try again.')
@@ -131,10 +147,10 @@ export default function ImageUpload({ onUploadSuccess }: ImageUploadProps) {
               {uploading ? (
                 <>
                   <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                  Uploading...
+                  Analyzing pet...
                 </>
               ) : (
-                'Upload & Generate Podcast'
+                'Analyze & Generate Podcast'
               )}
             </button>
           </div>
